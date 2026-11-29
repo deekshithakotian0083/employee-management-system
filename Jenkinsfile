@@ -41,7 +41,26 @@ pipeline {
             }
         }
 
-        // Stage 4: Create and archive application package
+        // Stage 4: Static code analysis with SonarQube
+        // - withSonarQubeEnv('SonarQube-Server') injects the server URL and the
+        //   token from credential 'sonarqube-token' as environment variables.
+        //   The token is never written into this file or printed in the log.
+        // - tool('SonarScanner') resolves the scanner installation configured in
+        //   Manage Jenkins > Tools; settings come from sonar-project.properties.
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+                    withSonarQubeEnv('SonarQube-Server') {
+                        bat "\"${scannerHome}\\bin\\sonar-scanner.bat\""
+                    }
+                }
+
+                echo 'SonarQube analysis submitted.'
+            }
+        }
+
+        // Stage 5: Create and archive application package
         stage('Package Artifact') {
             steps {
                 bat '''
@@ -55,7 +74,7 @@ pipeline {
             }
         }
 
-        // Stage 5: Check Docker installation and connection
+        // Stage 6: Check Docker installation and connection
         stage('Docker Version Check') {
             steps {
                 bat 'docker --version'
@@ -65,7 +84,7 @@ pipeline {
             }
         }
 
-        // Stage 6: Download Nginx Docker image
+        // Stage 7: Download Nginx Docker image
         stage('Pull Docker Image') {
             steps {
                 bat 'docker pull nginx:alpine'
@@ -74,7 +93,7 @@ pipeline {
             }
         }
 
-        // Stage 7: Verify downloaded Docker image
+        // Stage 8: Verify downloaded Docker image
         stage('Verify Docker Image') {
             steps {
                 bat 'docker image inspect nginx:alpine'
@@ -83,7 +102,7 @@ pipeline {
             }
         }
 
-        // Stage 8: Create and start Nginx container
+        // Stage 9: Create and start Nginx container
         stage('Run Docker Container') {
             steps {
                 bat '''
@@ -95,7 +114,7 @@ pipeline {
             }
         }
 
-        // Stage 9: Verify that the container is running
+        // Stage 10: Verify that the container is running
         stage('Verify Container') {
             steps {
                 bat '''
@@ -110,7 +129,7 @@ pipeline {
             }
         }
 
-        // Stage 10: Build the Flask application Docker image
+        // Stage 11: Build the Flask application Docker image
         stage('Build Flask Docker Image') {
             steps {
                 bat 'docker build -t jenkins-flask-app:1.0 .'
@@ -119,7 +138,7 @@ pipeline {
             }
         }
 
-        // Stage 11: Run the Flask container on port 8082
+        // Stage 12: Run the Flask container on port 8082
         stage('Run Flask Container') {
             steps {
                 bat '''
@@ -131,7 +150,7 @@ pipeline {
             }
         }
 
-        // Stage 12: Verify the Flask application responds
+        // Stage 13: Verify the Flask application responds
         stage('Verify Flask Container') {
             steps {
                 bat '''
